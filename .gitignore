@@ -1,0 +1,17 @@
+.vscode/
+*.tmp
+*.log
+__pycache__/
+.vs/
+Debug/
+Release/
+*.exe
+*.dll
+x64/
+x86/
+*.ilk
+*.pdb
+*.obj
+*.lib
+.DS_Store
+Thumbs.db
