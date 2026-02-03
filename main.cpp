@@ -4,12 +4,13 @@
 using namespace sf;
 //记录方块位置
 const int M = 20;
-const int N = 9;
+const int N = 10;
+const int B = 6;//右边侧栏，显示下个方块形状与得分、难度等游戏信息
 int field[M][N];//游戏场地数组，0表示空白位置，非0表示已有方块位置
 //记录方块的四个小方块的坐标
 struct Point{
 	int x, y;
-} a[4], b[4];
+} a[4], b[4],c[4];
 //显示所有方块的形状
 int figures[7][4] ={
 	1,3,5,7, // I
@@ -33,21 +34,29 @@ bool check() {
 int main() {
 	srand(time(0));//随机数种子，每次运行程序生成不同的随机数
 
-	RenderWindow window(VideoMode(320, 730), "Game");//创建窗口，标题为Game，大小为320*480
+	RenderWindow window(VideoMode(576, 720), "Game");//创建窗口，标题为Game，大小为320*480
 
 	Texture t;//创建纹理对象
 
 	t.loadFromFile("D:/desktop/zijie/tetris-game/resources/images/etris.png");//加载纹理图片
 
 	Sprite s(t);//创建精灵对象，并将纹理应用到精灵上
+	Sprite v(t);//创建精灵对象，用于分割屏幕
 
 	s.setTextureRect(IntRect(0, 0, 36, 36));//设置精灵的纹理矩形区域
+	v.setTextureRect(IntRect(0, 0, 4, 36));//设置分割线的纹理区域
 
 	int dx = 0;//水平移动方向
 
 	bool rotate = 0;//旋转标志
 
 	int colorNum = 1;//方块颜色编号
+	int colorNum_future=2;//下一个方块的颜色编号
+	int colorNum_past=2;
+	bool first = 1;
+	int n_future=0;//旧形状编号
+	int n_now=0;//当前形状编号
+
 
 	float timer = 0, delay = 0.3;//计时器和延迟时间
 
@@ -55,7 +64,7 @@ int main() {
 
 	//游戏主循环
 	while(window.isOpen()) {
-
+	
 		float time = clock.getElapsedTime().asSeconds();/*获取上一次循环到现在的时间，
 		第一次为从创建时钟对象到现在的时间*/
 		clock.restart();//重启时钟
@@ -137,22 +146,40 @@ int main() {
 
 			//检查是否可以下落，不可以则还原位置并将方块固定在场地上
 			if(!check()) {
-				for (int i = 0; i < 4; i++)
+				for (int i = 0; i < 4; i++){
+					if (first) {
+						field[b[i].y][b[i].x] = colorNum;//将方块颜色编号存入场地数组，后续绘制已有方块使用
+					}
+					else {
+						field[b[i].y][b[i].x] = colorNum_past;//将方块颜色编号存入场地数组，后续绘制已有方块使用
+					}
+				}
 
-					field[b[i].y][b[i].x] = colorNum;//将方块颜色编号存入场地数组，后续绘制已有方块使用
-				   
-				    colorNum = 1 + rand() % 7;//生成新的方块颜色编号
+					
+				colorNum_past = colorNum_future;
+				colorNum_future = 1 + rand() % 7;//生成新未来方块颜色编号
+				n_now = n_future;
+			    n_future = rand() % 7;//生成新的方块形状编号
 
-					int n = rand() % 7;//生成新的方块形状编号
-
-					//生成并初始化新方块位置
+					//初始化新方块形状
 				    for (int i = 0; i < 4; i++) {
-					    a[i].x = figures[n][i] % 2;
-					    a[i].y = figures[n][i] / 2;
+						if (first) {
+							a[i].x = figures[n_future][i] % 2;
+							a[i].y = figures[n_future][i] / 2;
+						}
+						else {
+							a[i].x = figures[n_now][i] % 2;
+							a[i].y = figures[n_now][i] / 2;
+						}
+					    
+						c[i].x = figures[n_future][i] % 2;
+						c[i].y = figures[n_future][i] / 2;
 				    }
+					
 			}
 			//重置计时器
 			timer = 0;
+			first = 0;
 		}
 		//检查并删除已填满的行
 
@@ -184,7 +211,7 @@ int main() {
 
 				if (field[i][j] == 0) continue;//跳过空白位置
 				
-				s.setTextureRect(IntRect(field[i][j] * 36, 0, 36, 36));//设置场地内固定方块的纹理矩形区域
+				s.setTextureRect(IntRect(field[i][j] * 37.75, 0, 36, 36));//设置场地内固定方块的纹理矩形区域
 
 				s.setPosition(j * 36, i * 36);//设置固定方块位置
 
@@ -192,14 +219,50 @@ int main() {
 			}
 		}
 		//绘制当前下落的方块
+		if (first) {
+
+			for (int i = 0; i < 4; i++) {
+				a[i].x = figures[0][i] % 2;
+				a[i].y = figures[0][i] / 2;
+				s.setPosition(a[i].x * 36, a[i].y * 36);
+
+				s.setTextureRect(IntRect(colorNum * 37.75, 0, 36, 36));
+				
+				window.draw(s);
+				
+				
+			}
+		}
+		else {
+			for (int i = 0; i < 4; i++) {
+
+				s.setPosition(a[i].x * 36, a[i].y * 36);
+
+				s.setTextureRect(IntRect(colorNum_past * 37.75, 0, 36, 36));
+
+				window.draw(s);
+			}
+		}
+
+		
+		//绘制下一个方块
 		for (int i = 0; i < 4; i++) {
+			c[i].x = figures[n_future][i] % 2;
+			c[i].y = figures[n_future][i] / 2;
 
-			s.setPosition(a[i].x * 36, a[i].y * 36);
+			s.setPosition((c[i].x+11)*36, (c[i].y + 4)*36);
 
-			s.setTextureRect(IntRect(colorNum * 36, 0, 36, 36));
+			s.setTextureRect(IntRect(colorNum_future * 37.75, 0, 36, 36));
 
 			window.draw(s);
-			}
+			
+		}
+		//绘制分割线
+		for (int i = 0; i < 20; i++) {
+			v.setPosition(360, i * 36);
+			
+			window.draw(v);
+		}
 		
 		window.display();
 	}
