@@ -21,6 +21,7 @@ int figures[7][4] ={
 	3,5,7,6, // J
 	2,3,4,5, // O
 };
+
 //检查方块是否可以移动，可移动返回真，否则返回假
 bool check() {
 	for (int i = 0; i < 4; i++)
@@ -57,13 +58,35 @@ int main() {
 	int n_future=0;//旧形状编号
 	int n_now=0;//当前形状编号
 
+	int difficulty = 1;//游戏难度设置
+	int score = 0;//游戏分数
+	int score_all=0;//游戏总得分
 
-	float timer = 0, delay = 0.3;//计时器和延迟时间
+	//文本显示
+	Font font;
+	if (!font.loadFromFile("C:/Windows/Fonts/arial.ttf")) {
+		return -1;
+	}
+	Text text;//文本对象
+	Text text2;//难度显示
+	text.setFont(font);//字体设置
+	text.setCharacterSize(36);//文字大小
+	text.setFillColor(Color::Black);//文字颜色
+	text.setPosition(396, 576);//文字位置
+	
+	text2.setFont(font);//字体设置
+	text2.setCharacterSize(36);//文字大小
+	text2.setFillColor(Color::Black);//文字颜色
+	text2.setPosition(396, 640);//文字位置
+
+	float timer = 0, delay = 0.6/difficulty;//计时器和延迟时间
 
 	Clock clock;//创建时钟对象
 
 	//游戏主循环
 	while(window.isOpen()) {
+		text.setString(std::to_string(score_all));//文字内容，需放到循环内，以更新文字内容
+		text2.setString("difficulty"+ std::to_string(difficulty));
 	
 		float time = clock.getElapsedTime().asSeconds();/*获取上一次循环到现在的时间，
 		第一次为从创建时钟对象到现在的时间*/
@@ -113,7 +136,7 @@ int main() {
 
 		} else {
 
-			delay = 0.4;//设置或恢复正常下落速度
+			delay = 0.6 / difficulty;//设置或恢复正常下落速度
 		}
 		//尝试旋转方块
 		if (rotate) {
@@ -170,8 +193,9 @@ int main() {
 						else {
 							a[i].x = figures[n_now][i] % 2;
 							a[i].y = figures[n_now][i] / 2;
+							
 						}
-					    
+						
 						c[i].x = figures[n_future][i] % 2;
 						c[i].y = figures[n_future][i] / 2;
 				    }
@@ -192,9 +216,21 @@ int main() {
 					count++;
 				}
 				field[k][j] = field[i][j];//将未填满的方块行下移至k行
+				
+				
+
 			}
 			if (count < N)//计数器小于列数，表示该行已存在未填满的方块行，k上移
 				k--;
+			else if (count == N) {
+				score += 10;
+				score_all += 10;
+
+				if (score == 100) {
+					difficulty += 1;
+					score = 0;
+				}
+			}
 		}
 		
 		//重置旋转和移动标志与下落速度
@@ -253,6 +289,9 @@ int main() {
 			s.setPosition((c[i].x+11)*36, (c[i].y + 4)*36);
 
 			s.setTextureRect(IntRect(colorNum_future * 37.75, 0, 36, 36));
+			if (!check()) {
+				window.close();//如果新方块无法放置，说明游戏结束，关闭窗口
+			}
 
 			window.draw(s);
 			
@@ -263,7 +302,8 @@ int main() {
 			
 			window.draw(v);
 		}
-		
+		window.draw(text);//文字对象绘制
+		window.draw(text2);//文字对象绘制
 		window.display();
 	}
 }
